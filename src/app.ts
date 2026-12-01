@@ -1,9 +1,7 @@
 import express from 'express' 
 import morgan from 'morgan'
-import { db } from './config/db'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
-
 
 //rutas
 import authRouter from './routes/arqueros'
@@ -11,21 +9,6 @@ import torneoRouter from './routes/torneos'
 import participacionRouter from './routes/participaciones'
 import galeriaRouter from './routes/galerias'
 import commonRoutes from './routes/routes'
-import { sembrarCategorias } from './seeders/CategoriaModalidadSeeder'
-
-async function connectDB(){
-  try {
-        await db.authenticate()
-        await db.sync({ alter: false })
-        console.log( 'Conexión exitosa a la BD') 
-
-        await sembrarCategorias();
-    } catch (error) {
-        console.log('Error al conectar a la BD:', error)
-        
-    }
-}
-connectDB()
 
 const app = express()
 app.use(
