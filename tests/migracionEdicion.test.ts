@@ -9,26 +9,24 @@ import { Torneo, EstadoTorneo } from '../src/models/Torneo'
 beforeEach(limpiarBase)
 afterAll(cerrarBase)
 
-// Copa 2026 con dos torneos y dos arqueros, mas un torneo de 2025 y uno que no es de la Copa.
+// Edicion 2026 con dos torneos y dos arqueros, mas un torneo de 2025.
 async function armarDatos() {
   const ana = await crearArquero({ nombre: 'Ana', apellido: 'Paz' })
   const beto = await crearArquero({ nombre: 'Beto', apellido: 'Ruiz' })
   const t1 = await crearTorneo({ esCopaCARPO: true, anio: 2026, estado: EstadoTorneo.CERRADO })
   const t2 = await crearTorneo({ esCopaCARPO: true, anio: 2026, estado: EstadoTorneo.CERRADO })
   const viejo = await crearTorneo({ esCopaCARPO: true, anio: 2025, estado: EstadoTorneo.CERRADO })
-  const amistoso = await crearTorneo({ esCopaCARPO: false, anio: 2026, estado: EstadoTorneo.CERRADO })
 
   await crearParticipacion({ arquero: ana, torneo: t1, puntosTotal: 4 })
   await crearParticipacion({ arquero: ana, torneo: t2, puntosTotal: 2.5 })
   await crearParticipacion({ arquero: beto, torneo: t1, puntosTotal: 3 })
   await crearParticipacion({ arquero: ana, torneo: viejo, puntosTotal: 9 })
-  await crearParticipacion({ arquero: beto, torneo: amistoso, puntosTotal: 7 })
-  return { ana, beto, t1, t2, viejo, amistoso }
+  return { ana, beto, t1, t2, viejo }
 }
 
 describe('MigracionEdicionService.migrar', () => {
-  it('crea la Copa y la edicion finalizada y asigna solo los torneos de la Copa de ese año', async () => {
-    const { t1, t2, viejo, amistoso } = await armarDatos()
+  it('crea la Copa y la edicion finalizada y asigna los torneos de ese año', async () => {
+    const { t1, t2, viejo } = await armarDatos()
 
     const r = await MigracionEdicionService.migrar({ anio: 2026 })
 
@@ -43,7 +41,6 @@ describe('MigracionEdicionService.migrar', () => {
     expect((await Torneo.findByPk(t1.id))?.edicionId).toBe(edicion?.id)
     expect((await Torneo.findByPk(t2.id))?.edicionId).toBe(edicion?.id)
     expect((await Torneo.findByPk(viejo.id))?.edicionId).toBeNull()
-    expect((await Torneo.findByPk(amistoso.id))?.edicionId).toBeNull()
   })
 
   it('es idempotente: correrla de nuevo no duplica ni cambia nada', async () => {
@@ -87,7 +84,7 @@ describe('MigracionEdicionService.migrar', () => {
     expect(r.torneosAbiertos).toBe(1)
   })
 
-  it('se corta y no cambia nada si un torneo de la Copa esta asignado a otra edicion', async () => {
+  it('se corta y no cambia nada si un torneo del año esta asignado a otra edicion', async () => {
     const copa = await Copa.create({ nombre: 'Otra copa' } as any)
     const otra = await Edicion.create({ copaId: copa.id, anio: 2030, nombre: 'Otra 2030' } as any)
     const sinAsignar = await crearTorneo({ esCopaCARPO: true, anio: 2026 })

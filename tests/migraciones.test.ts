@@ -75,8 +75,14 @@ describe('migraciones', () => {
     const queryInterface = db.getQueryInterface()
     const torneo = await crearTorneo()
 
-    const revertidas = await migrator.down()
-    expect(revertidas.map(m => m.name)).toEqual([expect.stringContaining('copas-y-ediciones')])
+    // Se revierten las migraciones posteriores hasta llegar a la de ediciones.
+    const revertidas = await migrator.down({ to: '20261202180000-agregar-copas-y-ediciones.ts' })
+    expect(revertidas.map(m => m.name)).toEqual([
+      expect.stringContaining('rol-tesorero'),
+      expect.stringContaining('simplificar-ediciones'),
+      expect.stringContaining('registro-de-cambios'),
+      expect.stringContaining('copas-y-ediciones')
+    ])
     const tablas = (await queryInterface.showAllTables()).map((t: any) => (typeof t === 'string' ? t : t.tableName))
     expect(tablas).not.toContain('ediciones')
     expect(tablas).not.toContain('copas')
@@ -91,7 +97,7 @@ describe('migraciones', () => {
     await limpiarBase()
     const copa = await Copa.create({ nombre: 'Copa CARPO' } as any)
     const edicion = await Edicion.create({ copaId: copa.id, anio: 2026, nombre: 'Copa CARPO 2026' } as any)
-    expect(edicion.estado).toBe('BORRADOR')
+    expect(edicion.estado).toBe('EN_CURSO')
 
     await expect(
       Edicion.create({ copaId: copa.id, anio: 2026, nombre: 'Repetida' } as any)

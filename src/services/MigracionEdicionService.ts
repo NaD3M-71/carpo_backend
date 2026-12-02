@@ -5,8 +5,9 @@ import { Edicion, EstadoEdicion } from '../models/Edicion';
 import { Participacion } from '../models/Participacion';
 import { Torneo, EstadoTorneo } from '../models/Torneo';
 import { ErrorDeServicio } from '../utils/ErrorDeServicio';
+import { NOMBRE_COPA_CARPO } from '../utils/copaCarpo';
 
-export const NOMBRE_COPA_CARPO = 'Copa CARPO';
+export { NOMBRE_COPA_CARPO };
 
 export interface ResumenEdicion {
   torneos: number;
@@ -75,7 +76,7 @@ class Simulacion extends Error {
 
 export class MigracionEdicionService {
   // Crea la Copa y la edicion del año indicado (si no existen) y asigna a esa
-  // edicion los torneos de la Copa de ese año que todavia no tienen edicion.
+  // edicion los torneos de ese año que todavia no tienen edicion.
   // Es idempotente: correrla de nuevo no duplica ni cambia nada. Todo ocurre en
   // una transaccion y se verifica que torneos, participaciones y puntos por
   // arquero den exactamente igual antes y despues; si no, se deshace.
@@ -84,7 +85,9 @@ export class MigracionEdicionService {
 
     try {
       return await db.transaction(async transaction => {
-        const filtroCopa = { esCopaCARPO: true, anio };
+        // Todos los torneos del año: antes de las ediciones no habia torneos
+        // fuera de la Copa, asi que cada torneo del año pertenece a su edicion.
+        const filtroCopa = { anio };
 
         const antes = await resumir(filtroCopa, transaction);
 
@@ -104,14 +107,14 @@ export class MigracionEdicionService {
           { where: { ...filtroCopa, edicionId: null }, transaction }
         );
 
-        // Un torneo de la Copa de ese año asignado a otra edicion es un dato
+        // Un torneo de ese año asignado a otra edicion es un dato
         // inconsistente: se corta en vez de adivinar.
         const enOtraEdicion = await Torneo.count({
           where: { ...filtroCopa, edicionId: { [Op.ne]: edicion.id } },
           transaction
         });
         if (enOtraEdicion > 0) {
-          throw new ErrorDeServicio(409, `Hay ${enOtraEdicion} torneo(s) de la Copa ${anio} asignados a otra edición.`);
+          throw new ErrorDeServicio(409, `Hay ${enOtraEdicion} torneo(s) de ${anio} asignados a otra edición.`);
         }
 
         const despues = await resumir({ edicionId: edicion.id }, transaction);

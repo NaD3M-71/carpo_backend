@@ -44,6 +44,7 @@ export enum EdadCategoria {
 export enum Rol {
   ADMIN = 'ADMIN',
   SUPERADMIN = 'SUPERADMIN',
+  TESORERO = 'TESORERO',
   USER = 'USER'
 }
 

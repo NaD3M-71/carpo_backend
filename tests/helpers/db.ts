@@ -4,7 +4,7 @@ import { db } from '../../src/config/db'
 // que se siembra una sola vez en el setup global.
 export async function limpiarBase(): Promise<void> {
   await db.query('SET FOREIGN_KEY_CHECKS = 0')
-  for (const tabla of ['participaciones', 'torneos', 'ediciones', 'copas', 'galerias', 'arqueros']) {
+  for (const tabla of ['registro_cambios', 'participaciones', 'torneos', 'ediciones', 'copas', 'galerias', 'arqueros']) {
     await db.query(`TRUNCATE TABLE \`${tabla}\``)
   }
   await db.query('SET FOREIGN_KEY_CHECKS = 1')

@@ -6,6 +6,7 @@ import { Participacion } from '../models/Participacion';
 import { CategoriaModalidad } from '../models/CategoriaModalidad';
 import { ErrorDeServicio } from '../utils/ErrorDeServicio';
 import { CopaService } from './CopaService';
+import { EdicionService } from './EdicionService';
 
 export interface UsuarioActual {
   id: number;
@@ -64,6 +65,8 @@ export class ParticipacionService {
     if (!torneo) {
       throw new ErrorDeServicio(404, 'Torneo no encontrado');
     }
+
+    await EdicionService.asegurarAbierta(torneo.edicionId);
 
     if (torneo.estado === EstadoTorneo.CERRADO) {
       throw new ErrorDeServicio(400, 'El torneo está cerrado o cancelado, no se permiten inscripciones');
@@ -133,6 +136,8 @@ export class ParticipacionService {
       throw new ErrorDeServicio(404, 'Participación no encontrada');
     }
 
+    await EdicionService.asegurarAbierta(participacion.torneo?.edicionId);
+
     if (!esAdmin(usuario)) {
       if (participacion.arqueroId !== usuario.id) {
         throw new ErrorDeServicio(403, 'Solo un administrador puede desinscribir a otro arquero');
@@ -190,6 +195,11 @@ export class ParticipacionService {
   // puntos. Es todo o nada: si alguna participacion no existe o no es de ese
   // torneo, no se guarda ninguna.
   static async cargarResultados(torneoId: string | number, puntajes: PuntajeCargado[]) {
+    const torneo = await Torneo.findByPk(Number(torneoId));
+    if (torneo) {
+      await EdicionService.asegurarAbierta(torneo.edicionId);
+    }
+
     const ids = puntajes.map(p => Number(p.id)).filter(id => Number.isInteger(id));
     const existentes = await Participacion.findAll({
       where: { id: ids, torneoId: Number(torneoId) }

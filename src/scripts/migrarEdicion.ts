@@ -1,10 +1,10 @@
-// Asigna los torneos de la Copa de un año a su edicion (la crea si no existe).
+// Asigna los torneos de un año a su edicion (la crea si no existe).
 //
 // Uso: npm run migrar:edicion -- 2026 --simular    muestra que haria, sin escribir nada
 //      npm run migrar:edicion -- 2026              aplica la migracion
 //      npm run migrar:edicion -- 2026 --revertir   deshace la asignacion
 //      --estado=EN_CURSO   crea la edicion en ese estado en vez de FINALIZADA
-//                          (BORRADOR, INSCRIPCION_ABIERTA, EN_CURSO o FINALIZADA)
+//                          (EN_CURSO o FINALIZADA)
 //
 // Antes de aplicar sobre datos reales: respaldo verificado (docs/respaldo.md).
 import { db } from '../config/db';

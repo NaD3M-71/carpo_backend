@@ -73,8 +73,33 @@ Después de cambiar un modelo hay que escribir la migración que lo acompaña; s
 ## Copa y ediciones
 
 - `Copa` es la serie (por ejemplo "Copa CARPO") y `Edicion` es un año de esa serie: una Copa tiene muchas ediciones, y una edición es única por Copa y año. Los torneos apuntan a su edición con `torneos.edicionId` (nullable; `esCopaCARPO` y `anio` siguen por compatibilidad hasta terminar la migración).
-- Estados de la edición: `BORRADOR`, `INSCRIPCION_ABIERTA`, `EN_CURSO`, `FINALIZADA`.
+- Una edición no tiene fechas propias: está abierta (`EN_CURSO`) o cerrada (`FINALIZADA`) y se cierra cuando se juega su último torneo, aunque sea en otro año calendario. Solo puede haber una abierta a la vez; los torneos nuevos van por defecto a la abierta.
 - Decisión (2026-12-01): las categorías y divisiones son globales y no cambian por edición (la tabla `categorias_modalidades` se mantiene), y las reglas de puntaje son fijas para todas las ediciones (`docs/puntaje.md`). La edición no guarda ninguna de las dos cosas. Solo se revisaría si cambia el reglamento de FATARCO.
 - El año es un dato de la edición, nunca una constante del código.
 - Asignar los torneos existentes a una edición: `docs/migracion-edicion.md`.
+
+### API de ediciones
+
+| Ruta | Quién | Qué hace |
+| --- | --- | --- |
+| `GET /api/ediciones` | público | Lista las ediciones, la más nueva primero. |
+| `GET /api/ediciones/vigente` | público | La más reciente que ya no es borrador (la que la web muestra por defecto). |
+| `GET /api/ediciones/anio/:anio` | público | Una edición con sus torneos activos. |
+| `POST /api/ediciones` | ADMIN, SUPERADMIN | Crea la edición de un año, abierta, clonando la anterior (o `clonarDeAnio`): nombre y valor de inscripción. Falla con 409 si hay otra edición abierta. No copia torneos, inscriptos ni resultados. |
+| `PUT /api/ediciones/:id` | ADMIN, SUPERADMIN | Edita nombre, fechas y valor. No el año. No si está cerrada. |
+| `PATCH /api/ediciones/:id/estado` | ADMIN, SUPERADMIN | Avanza de a un estado. Cerrar exige que no queden torneos abiertos. Reabrir una cerrada (`FINALIZADA` a `EN_CURSO`) es solo del SUPERADMIN. |
+| `GET /api/ediciones/registro` | SUPERADMIN | Registro de cambios de las ediciones (`?entidadId=` para una sola). |
+
+### Edición cerrada
+
+Una edición en estado `FINALIZADA` bloquea, con un 409 y un mensaje claro: editar o dar de baja sus torneos, crear torneos en ella, inscribir, desinscribir y cargar resultados (también a los admin). Se resuelve en `EdicionService.asegurarAbierta`, que usan `TorneoService` y `ParticipacionService`.
+
+### Torneos y ediciones
+
+- Un torneo creado con `edicionId` toma el año de la edición y queda como de la Copa. Si es de la Copa y existe la edición de su año, se vincula solo.
+- Las tablas y los listados de la Copa de un año usan los torneos de la edición de ese año. Si el año no tiene edición (años anteriores a 2026), siguen saliendo por `esCopaCARPO` y `anio`, como antes. Las rutas por año no cambiaron de forma.
+
+### Registro de cambios
+
+Tabla `registro_cambios` (quién, acción, entidad, entidadId, valor anterior y nuevo, fecha). Es genérica: las ediciones la usan hoy (`EDICION_CREADA`, `EDICION_ACTUALIZADA`, `EDICION_ESTADO_CAMBIADO`, `EDICION_CERRADA`, `EDICION_REABIERTA`) y otras entidades pueden usarla después a través de `RegistroService`.
 

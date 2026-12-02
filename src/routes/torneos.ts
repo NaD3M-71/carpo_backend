@@ -62,6 +62,9 @@ router.post("/create",
     body('anio').
       notEmpty().withMessage("El año del torneo es obligatorio")
       .isInt().withMessage("El año del torneo no es válido"),
+    body('edicionId')
+      .optional({ nullable: true })
+      .isInt().withMessage('La edición no es válida'),
     handleInputErrors,
     TorneoController.crearTorneo  
 )
@@ -104,6 +107,10 @@ router.put('/:id',
   body('activo')
     .optional()
     .isBoolean().withMessage('activo debe ser un booleano'),
+
+  body('edicionId')
+    .optional({ nullable: true })
+    .isInt().withMessage('La edición no es válida'),
 
   handleInputErrors,
   TorneoController.updateTorneo

@@ -3,6 +3,7 @@ import { CategoriaModalidad } from '../models/CategoriaModalidad';
 import { Medalla, Participacion } from '../models/Participacion';
 import { Torneo } from '../models/Torneo';
 import { REGLAS_PUNTAJE } from './reglasPuntaje';
+import { EdicionService } from './EdicionService';
 
 export interface DatosPuntaje {
   medalla?: Medalla | null;
@@ -55,7 +56,7 @@ export class CopaService {
       include: [
         {
           model: Torneo,
-          where: { esCopaCARPO: true, anio },
+          where: await EdicionService.filtroTorneosCopaCarpo(anio),
           attributes: ['id', 'nombre']
         },
         {
@@ -116,7 +117,7 @@ export class CopaService {
       include: [
         {
           model: Torneo,
-          where: { esCopaCARPO: true, anio },
+          where: await EdicionService.filtroTorneosCopaCarpo(anio),
           attributes: ['id', 'nombre']
         },
         {

@@ -13,8 +13,6 @@ import { Copa } from './Copa';
 import { Torneo } from './Torneo';
 
 export enum EstadoEdicion {
-  BORRADOR = 'BORRADOR',
-  INSCRIPCION_ABIERTA = 'INSCRIPCION_ABIERTA',
   EN_CURSO = 'EN_CURSO',
   FINALIZADA = 'FINALIZADA'
 }
@@ -55,24 +53,12 @@ export class Edicion extends Model {
   })
   declare nombre: string;
 
-  @Default(EstadoEdicion.BORRADOR)
+  @Default(EstadoEdicion.EN_CURSO)
   @Column({
     type: DataType.ENUM(...Object.values(EstadoEdicion)),
     allowNull: false
   })
   declare estado: EstadoEdicion;
-
-  @AllowNull(true)
-  @Column({
-    type: DataType.DATEONLY
-  })
-  declare fechaInicio: string | null;
-
-  @AllowNull(true)
-  @Column({
-    type: DataType.DATEONLY
-  })
-  declare fechaFin: string | null;
 
   // Valor de la inscripcion a la edicion. DECIMAL: Sequelize lo devuelve como texto.
   @AllowNull(true)
