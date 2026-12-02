@@ -1,0 +1,14 @@
+# Fin de linea normalizado a LF en el repositorio y en la copia de trabajo,
+# para que Windows y Linux (VPS) no generen diferencias falsas.
+* text=auto eol=lf
+
+# Binarios
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

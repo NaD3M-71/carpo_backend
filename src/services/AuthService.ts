@@ -80,7 +80,7 @@ export class AuthService {
     });
 
     if (!arquero) {
-      throw new ErrorDeServicio(400, 'Token inválsido o expirado');
+      throw new ErrorDeServicio(400, 'Token inválido o expirado');
     }
 
     arquero.password = await bcrypt.hash(newPassword, 10);

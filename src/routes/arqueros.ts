@@ -21,14 +21,6 @@ router.get("/",
   handleInputErrors,
   ArqueroController.getAll
 );
-// identificar al usuario logueado
-router.get(
-  '/me',
-  authenticate,
-  ArqueroController.me
-);
-
-
 router.get("/:id",
   param('id')
     .isInt().withMessage('ID no válido'),
@@ -89,7 +81,7 @@ router.post("/register", // Validaciones
     .isInt().withMessage('El DNI debe ser un número'),
 
   body('telefono')
-    .optional()
+    .notEmpty().withMessage('El teléfono es obligatorio')
     .isLength({ max: 50 }).withMessage('El teléfono es demasiado largo'),
 
   body('fechaNacimiento')
@@ -233,46 +225,5 @@ router.delete('/:id',
   handleInputErrors,
   ArqueroController.deleteArquero
 );
-
-
-// Login
-router.post('/login',
-  body('email')
-    .notEmpty().withMessage('El email es obligatorio')
-    .isEmail().withMessage('Email no válido'),
-  
-  body('password')
-    .notEmpty().withMessage('La contraseña es obligatoria'),
-
-  handleInputErrors,
-  ArqueroController.login
-);
-
-
-
-
-// Logout
-router.post('/logout', ArqueroController.logout)
-
-// recuperar contraseña
-router.post('/recuperar-password', 
-  body('email')
-    .notEmpty().withMessage('El email es obligatorio')
-    .isEmail().withMessage('Email no válido'),
-  handleInputErrors,
-  ArqueroController.recuperarPassword)
-
-// restablecer contraseña
-router.post('/restablecer-password/:token',
-  param('token')
-    .notEmpty().withMessage('El token es obligatorio'),
-  body('newPassword')
-    .notEmpty().withMessage('La nueva contraseña es obligatoria')
-    .isLength({ min: 6 }).withMessage('La nueva contraseña debe tener al menos 6 caracteres'),
-  handleInputErrors,
-  ArqueroController.restablecerPassword
-)
-
-
 
 export default router;

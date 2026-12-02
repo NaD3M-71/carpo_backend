@@ -108,4 +108,19 @@ describe('GET /api/participaciones/tabla-general/:anio', () => {
     expect(res.status).toBe(400)
     expect(res.body.errors[0].msg).toBe('Año no válido')
   })
+
+  it('una participacion sin arquero (huerfana) no rompe la tabla', async () => {
+    const ana = await crearArquero({ nombre: 'Ana', apellido: 'Paz' })
+    const beto = await crearArquero({ nombre: 'Beto', apellido: 'Ruiz' })
+    const torneo = await crearTorneo()
+    await crearParticipacion({ arquero: ana, torneo, puntosTotal: 2 })
+    const huerfana = await crearParticipacion({ arquero: beto, torneo, puntosTotal: 9 })
+    await Participacion.update({ arqueroId: null } as any, { where: { id: huerfana.id } })
+
+    const res = await request(app).get('/api/participaciones/tabla-general/2026')
+
+    expect(res.status).toBe(200)
+    expect(res.body.total).toBe(1)
+    expect(res.body.tablaGeneral[0]).toMatchObject({ arquero: 'Ana Paz', puntosTotal: 2 })
+  })
 })

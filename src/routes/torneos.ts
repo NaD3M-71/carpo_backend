@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { handleInputErrors } from "../middlewares/validation";
 import { body, param } from "express-validator";
-import { ArqueroController } from "../controllers/arqueroController";
 import { authenticate } from "../middlewares/auth";
 import { authorize } from "../middlewares/roles";
 import { Rol } from "../models/Arquero";

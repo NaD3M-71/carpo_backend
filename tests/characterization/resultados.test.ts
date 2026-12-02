@@ -67,6 +67,46 @@ describe('PATCH /api/participaciones/:torneoId/resultados', () => {
     })
   })
 
+  it('devuelve la lista de resultados con los puntos calculados', async () => {
+    const { admin, torneo, participacion } = await escenario()
+
+    const res = await cargar(admin, torneo.id, { id: participacion.id, medalla: 'ORO', puntosExtra: 2 })
+
+    expect(res.body.resultados).toEqual([
+      { id: participacion.id, puntosBase: 4, puntosTotal: 6 }
+    ])
+  })
+
+  it('si alguna participacion no existe responde 404 una sola vez y no guarda ninguna', async () => {
+    const { admin, torneo, participacion } = await escenario()
+
+    const res = await request(app)
+      .patch(`/api/participaciones/${torneo.id}/resultados`)
+      .set('Cookie', cookieDe(admin))
+      .send({
+        puntajes: [
+          { id: participacion.id, medalla: 'ORO' },
+          { id: 99999, medalla: 'PLATA' }
+        ]
+      })
+
+    expect(res.status).toBe(404)
+    expect(res.body.error).toBe('Participación no encontrada')
+    const sinCambios = await Participacion.findByPk(participacion.id)
+    expect(sinCambios?.medalla).toBeNull()
+    expect(sinCambios?.puntosTotal).toBe(0)
+  })
+
+  it('no permite cargar resultados de una participacion que es de otro torneo (404)', async () => {
+    const { admin, participacion } = await escenario()
+    const otroTorneo = await crearTorneo()
+
+    const res = await cargar(admin, otroTorneo.id, { id: participacion.id, medalla: 'ORO' })
+
+    expect(res.status).toBe(404)
+    expect((await Participacion.findByPk(participacion.id))?.medalla).toBeNull()
+  })
+
   describe('calculo de puntos de la Copa', () => {
     it.each([
       ['sin medalla', undefined, 1],

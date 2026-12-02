@@ -1,180 +1,74 @@
 import { Request, Response } from 'express';
-import { Arquero } from '../models/Arquero';
-import bcrypt from 'bcrypt';
-import { generateToken } from '../utils/jwt';
-import { Torneo } from '../models/Torneo';
-import { CategoriaModalidad } from '../models/CategoriaModalidad';
+import { TorneoService } from '../services/TorneoService';
+import { responderError } from '../utils/responderError';
 
 export class TorneoController {
-
-  // CREATE
-  static crearTorneo = async (req:Request, res:Response)=>{
+  static crearTorneo = async (req: Request, res: Response): Promise<void> => {
     try {
-      const data = req.body;
-      const nuevoTorneo = await Torneo.create(data);
-
-      res.status(201).json({
-        message: 'Torneo creado exitosamente',
-        torneo: nuevoTorneo
-      });
+      const torneo = await TorneoService.crear(req.body);
+      res.status(201).json({ message: 'Torneo creado exitosamente', torneo });
     } catch (error) {
-      console.log(error);
-    }
-  }
-
-  // READ
-  static getAllTorneos = async (req: Request, res: Response): Promise<void> => {
-    try {
-      const torneos = await Torneo.findAll({
-        where: { activo: true },
-        order: [['fechaInicio', 'DESC']]
-      });
-
-      res.status(200).json({
-        total: torneos.length,
-        torneos
-      });
-
-    } catch (error) {
-      console.error('Error al obtener torneos:', error);
-      res.status(500).json({ error: 'Error al obtener los torneos' });
+      responderError(res, error, 'Error al crear torneo', 'Error al crear el torneo');
     }
   };
 
-  // obtener torneo por id
+  static getAllTorneos = async (_req: Request, res: Response): Promise<void> => {
+    try {
+      res.status(200).json(await TorneoService.listarActivos());
+    } catch (error) {
+      responderError(res, error, 'Error al obtener torneos', 'Error al obtener los torneos');
+    }
+  };
+
   static getTorneoById = async (req: Request, res: Response): Promise<void> => {
     try {
-      const { id } = req.params;
-
-      const torneo = await Torneo.findByPk(id);
-
-      if (!torneo) {
-        res.status(404).json({ error: 'Torneo no encontrado' });
-        return;
-      }
-
+      const torneo = await TorneoService.obtener(req.params.id);
       res.status(200).json({ torneo });
-
     } catch (error) {
-      console.error('Error al obtener torneo:', error);
-      res.status(500).json({ error: 'Error al obtener el torneo' });
+      responderError(res, error, 'Error al obtener torneo', 'Error al obtener el torneo');
     }
   };
 
-  // obtener los torneos de un año específico
-   static getTorneosByAnio = async (req: Request, res: Response): Promise<void> => {
+  static getTorneosByAnio = async (req: Request, res: Response): Promise<void> => {
     try {
-      const { anio } = req.params;
-
-      const torneos = await Torneo.findAll({
-        where: { 
-          anio: parseInt(anio),
-          activo: true 
-        },
-        order: [['fechaInicio', 'ASC']]
-      });
-
-      res.status(200).json({
-        anio: parseInt(anio),
-        total: torneos.length,
-        torneos
-      });
-
+      res.status(200).json(await TorneoService.listarPorAnio(parseInt(req.params.anio, 10)));
     } catch (error) {
-      console.error('Error al obtener torneos por año:', error);
-      res.status(500).json({ error: 'Error al obtener los torneos' });
+      responderError(res, error, 'Error al obtener torneos por año', 'Error al obtener los torneos');
     }
   };
 
-  // Obtener torneos que son Copa CARPO en un año específico
   static getTorneosCopaCARPO = async (req: Request, res: Response): Promise<void> => {
     try {
-      const { anio } = req.params;
-
-      const torneos = await Torneo.findAll({
-        where: { 
-          esCopaCARPO: true,
-          anio: parseInt(anio),
-          activo: true 
-        },
-        order: [['fechaInicio', 'ASC']]
-      });
-
-      res.status(200).json({
-        anio: parseInt(anio),
-        copa: 'Copa CARPO',
-        total: torneos.length,
-        torneos
-      });
-
+      res.status(200).json(await TorneoService.listarCopaCarpoPorAnio(parseInt(req.params.anio, 10)));
     } catch (error) {
-      console.error('Error al obtener torneos Copa CARPO:', error);
-      res.status(500).json({ error: 'Error al obtener los torneos de la Copa CARPO' });
+      responderError(res, error, 'Error al obtener torneos Copa CARPO', 'Error al obtener los torneos de la Copa CARPO');
     }
   };
 
-  // UPDATE
   static updateTorneo = async (req: Request, res: Response): Promise<void> => {
     try {
-      const { id } = req.params;
-
-      const torneo = await Torneo.findByPk(id);
-
-      if (!torneo) {
-        res.status(404).json({ error: 'Torneo no encontrado' });
-        return;
-      }
-
-      await torneo.update(req.body);
-
-      res.status(200).json({
-        message: 'Torneo actualizado exitosamente',
-        torneo
-      });
-
+      const torneo = await TorneoService.actualizar(req.params.id, req.body);
+      res.status(200).json({ message: 'Torneo actualizado exitosamente', torneo });
     } catch (error) {
-      console.error('Error al actualizar torneo:', error);
-      res.status(500).json({ error: 'Error al actualizar el torneo' });
+      responderError(res, error, 'Error al actualizar torneo', 'Error al actualizar el torneo');
     }
   };
 
-  // DELETE
   static deleteTorneo = async (req: Request, res: Response): Promise<void> => {
     try {
-      const { id } = req.params;
-
-      const torneo = await Torneo.findByPk(id);
-
-      if (!torneo) {
-        res.status(404).json({ error: 'Torneo no encontrado' });
-        return;
-      }
-
-      // Soft delete: marcar como inactivo
-      await torneo.update({ activo: false });
-
-      res.status(200).json({
-        message: 'Torneo eliminado exitosamente'
-      });
-
+      await TorneoService.eliminar(req.params.id);
+      res.status(200).json({ message: 'Torneo eliminado exitosamente' });
     } catch (error) {
-      console.error('Error al eliminar torneo:', error);
-      res.status(500).json({ error: 'Error al eliminar el torneo' });
+      responderError(res, error, 'Error al eliminar torneo', 'Error al eliminar el torneo');
     }
   };
 
   static getCategoriasEspecificasTorneo = async (req: Request, res: Response): Promise<void> => {
     try {
-      const { modalidad } = req.params;
-
-      // Lógica para obtener las categorías específicas según la modalidad
-      const categoriasEspecificas = await CategoriaModalidad.findAll({
-        where: { modalidad }
-      });
+      const categoriasEspecificas = await TorneoService.categoriasPorModalidad(req.params.modalidad);
       res.status(200).json({ categoriasEspecificas });
     } catch (error) {
-      console.error('Error al obtener categorías específicas:', error);
-      res.status(500).json({ error: 'Error al obtener las categorías específicas' });
+      responderError(res, error, 'Error al obtener categorías específicas', 'Error al obtener las categorías específicas');
     }
-  }
+  };
 }

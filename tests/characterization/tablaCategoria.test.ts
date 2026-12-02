@@ -2,6 +2,7 @@ import request from 'supertest'
 import app from '../../src/app'
 import { limpiarBase, cerrarBase } from '../helpers/db'
 import { crearArquero, crearTorneo, crearParticipacion } from '../helpers/factories'
+import { Participacion } from '../../src/models/Participacion'
 
 beforeEach(limpiarBase)
 afterAll(cerrarBase)
@@ -96,5 +97,20 @@ describe('GET /api/participaciones/tabla-categoria/:anio/:tipoArco', () => {
     expect(tipo.status).toBe(400)
     expect(anio.status).toBe(400)
     expect(sexo.status).toBe(400)
+  })
+
+  it('una participacion sin arquero (huerfana) no rompe la tabla', async () => {
+    const ana = await crearArquero({ nombre: 'Ana', apellido: 'Paz' })
+    const beto = await crearArquero({ nombre: 'Beto', apellido: 'Ruiz' })
+    const torneo = await crearTorneo()
+    await crearParticipacion({ arquero: ana, torneo, puntosTotal: 2 })
+    const huerfana = await crearParticipacion({ arquero: beto, torneo, puntosTotal: 9 })
+    await Participacion.update({ arqueroId: null } as any, { where: { id: huerfana.id } })
+
+    const res = await request(app).get('/api/participaciones/tabla-categoria/2026/RECURVO')
+
+    expect(res.status).toBe(200)
+    expect(res.body.senior.total).toBe(1)
+    expect(res.body.senior.ranking[0]).toMatchObject({ arquero: 'Ana Paz', puntosTotal: 2 })
   })
 })

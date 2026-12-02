@@ -4,7 +4,8 @@ import cors from 'cors'
 import cookieParser from 'cookie-parser'
 
 //rutas
-import authRouter from './routes/arqueros'
+import authRouter from './routes/auth'
+import arqueroRouter from './routes/arqueros'
 import torneoRouter from './routes/torneos'
 import participacionRouter from './routes/participaciones'
 import galeriaRouter from './routes/galerias'
@@ -28,6 +29,7 @@ app.get('/', (req, res) => {
 
 //rutas
 app.use('/api/arqueros', authRouter)
+app.use('/api/arqueros', arqueroRouter)
 app.use('/api/torneos', torneoRouter)
 app.use('/api/participaciones', participacionRouter)
 app.use('/api/galerias', galeriaRouter)

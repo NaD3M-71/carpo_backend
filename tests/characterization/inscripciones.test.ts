@@ -100,6 +100,7 @@ describe('POST /api/participaciones (inscripcion)', () => {
     const arquero = await crearArquero()
     const torneo = await crearTorneo()
     const categoria = await buscarCategoria(ModalidadTorneo.TRES_D, CategoriaGeneral.SENIOR)
+    const admin = await crearArquero({ rol: 'ADMIN' })
     const cookie = cookieDe(arquero)
 
     const sinTorneo = await request(app)
@@ -112,7 +113,7 @@ describe('POST /api/participaciones (inscripcion)', () => {
       .send({ torneoId: torneo.id, arqueroId: arquero.id, categoriaEspecificaId: 99999 })
     const sinArquero = await request(app)
       .post('/api/participaciones')
-      .set('Cookie', cookie)
+      .set('Cookie', cookieDe(admin))
       .send({ torneoId: torneo.id, arqueroId: 99999, categoriaEspecificaId: categoria.id })
 
     expect(sinTorneo.status).toBe(404)
@@ -151,7 +152,7 @@ describe('POST /api/participaciones (inscripcion)', () => {
     expect(res.body.error).toContain('no corresponde a la modalidad del torneo')
   })
 
-  it('un socio autenticado puede inscribir a otro arquero (comportamiento actual, sin control de dueño)', async () => {
+  it('un socio no puede inscribir a otro arquero (403) y no se crea la participacion', async () => {
     const quienInscribe = await crearArquero()
     const otro = await crearArquero()
     const torneo = await crearTorneo()
@@ -160,6 +161,21 @@ describe('POST /api/participaciones (inscripcion)', () => {
     const res = await request(app)
       .post('/api/participaciones')
       .set('Cookie', cookieDe(quienInscribe))
+      .send({ torneoId: torneo.id, arqueroId: otro.id, categoriaEspecificaId: categoria.id })
+
+    expect(res.status).toBe(403)
+    expect(await Participacion.count()).toBe(0)
+  })
+
+  it('un admin puede inscribir a otro arquero', async () => {
+    const admin = await crearArquero({ rol: 'ADMIN' })
+    const otro = await crearArquero()
+    const torneo = await crearTorneo()
+    const categoria = await buscarCategoria(ModalidadTorneo.TRES_D, CategoriaGeneral.SENIOR)
+
+    const res = await request(app)
+      .post('/api/participaciones')
+      .set('Cookie', cookieDe(admin))
       .send({ torneoId: torneo.id, arqueroId: otro.id, categoriaEspecificaId: categoria.id })
 
     expect(res.status).toBe(201)
@@ -177,8 +193,22 @@ describe('POST /api/participaciones (inscripcion)', () => {
       sexo: 'MASCULINO'
     })
 
-    it('inscribe a un invitado sin arqueroId', async () => {
+    it('un socio no puede inscribir invitados (403)', async () => {
       const socio = await crearArquero()
+      const torneo = await crearTorneo()
+      const categoria = await buscarCategoria(ModalidadTorneo.TRES_D, CategoriaGeneral.SENIOR)
+
+      const res = await request(app)
+        .post('/api/participaciones')
+        .set('Cookie', cookieDe(socio))
+        .send(cuerpoInvitado(torneo.id, categoria.id))
+
+      expect(res.status).toBe(403)
+      expect(await Participacion.count()).toBe(0)
+    })
+
+    it('inscribe a un invitado sin arqueroId', async () => {
+      const socio = await crearArquero({ rol: 'ADMIN' })
       const torneo = await crearTorneo()
       const categoria = await buscarCategoria(ModalidadTorneo.TRES_D, CategoriaGeneral.SENIOR)
 
@@ -197,7 +227,7 @@ describe('POST /api/participaciones (inscripcion)', () => {
     })
 
     it('permite varios invitados con el mismo nombre en un torneo (no hay unicidad)', async () => {
-      const socio = await crearArquero()
+      const socio = await crearArquero({ rol: 'ADMIN' })
       const torneo = await crearTorneo()
       const categoria = await buscarCategoria(ModalidadTorneo.TRES_D, CategoriaGeneral.SENIOR)
 
@@ -212,7 +242,7 @@ describe('POST /api/participaciones (inscripcion)', () => {
     })
 
     it('rechaza un invitado con arqueroId y un invitado sin nombre (400 de validacion)', async () => {
-      const socio = await crearArquero()
+      const socio = await crearArquero({ rol: 'ADMIN' })
       const torneo = await crearTorneo()
       const categoria = await buscarCategoria(ModalidadTorneo.TRES_D, CategoriaGeneral.SENIOR)
 
@@ -263,7 +293,7 @@ describe('DELETE /api/participaciones/:id (desinscripcion)', () => {
     expect(res.body.error).toBe('Participación no encontrada')
   })
 
-  it('un socio autenticado puede desinscribir la participacion de otro (comportamiento actual, hay un TODO en el codigo)', async () => {
+  it('un socio no puede desinscribir la participacion de otro (403)', async () => {
     const duenio = await crearArquero()
     const otro = await crearArquero()
     const torneo = await crearTorneo()
@@ -273,7 +303,58 @@ describe('DELETE /api/participaciones/:id (desinscripcion)', () => {
       .delete(`/api/participaciones/${participacion.id}`)
       .set('Cookie', cookieDe(otro))
 
+    expect(res.status).toBe(403)
+    expect(await Participacion.findByPk(participacion.id)).not.toBeNull()
+  })
+
+  it('un admin puede desinscribir la participacion de cualquiera', async () => {
+    const admin = await crearArquero({ rol: 'ADMIN' })
+    const duenio = await crearArquero()
+    const torneo = await crearTorneo()
+    const participacion = await crearParticipacion({ arquero: duenio, torneo })
+
+    const res = await request(app)
+      .delete(`/api/participaciones/${participacion.id}`)
+      .set('Cookie', cookieDe(admin))
+
     expect(res.status).toBe(200)
+    expect(await Participacion.findByPk(participacion.id)).toBeNull()
+  })
+
+  it('un socio no puede desinscribirse de un torneo cerrado, un admin si', async () => {
+    const admin = await crearArquero({ rol: 'ADMIN' })
+    const socio = await crearArquero()
+    const torneo = await crearTorneo({ estado: EstadoTorneo.CERRADO })
+    const participacion = await crearParticipacion({ arquero: socio, torneo })
+
+    const comoSocio = await request(app)
+      .delete(`/api/participaciones/${participacion.id}`)
+      .set('Cookie', cookieDe(socio))
+    expect(comoSocio.status).toBe(403)
+
+    const comoAdmin = await request(app)
+      .delete(`/api/participaciones/${participacion.id}`)
+      .set('Cookie', cookieDe(admin))
+    expect(comoAdmin.status).toBe(200)
+  })
+
+  it('un socio no puede desinscribir a un invitado (403)', async () => {
+    const socio = await crearArquero()
+    const torneo = await crearTorneo()
+    const invitado = await crearParticipacion({
+      arquero: socio,
+      torneo,
+      arqueroId: null,
+      esInvitado: true,
+      invitadoNombre: 'Pedro',
+      invitadoApellido: 'Gomez'
+    })
+
+    const res = await request(app)
+      .delete(`/api/participaciones/${invitado.id}`)
+      .set('Cookie', cookieDe(socio))
+
+    expect(res.status).toBe(403)
   })
 
   it('rechaza un id no numerico', async () => {
