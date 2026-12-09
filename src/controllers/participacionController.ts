@@ -21,7 +21,7 @@ export class ParticipacionController {
 
       // Validar que el torneo no esté cerrado o cancelado
       if (torneo.estado === EstadoTorneo.CERRADO ) {
-        res.status(400).json({ error: 'El torneo está cerrado o cancelado, no se permiten inscripciones' });
+        res.status(400).json({ error: 'Las inscripciones de este torneo están cerradas' });
         return;
       }
 
@@ -288,10 +288,11 @@ export class ParticipacionController {
           },
           {
             model: Arquero,
-            attributes: ['id', 'nombre', 'apellido','tipoArco', 'categoriaGeneral', 'sexo']
+            required: true, // excluye participaciones sin arquero (invitados): no suman a la Copa
+            attributes: ['id', 'nombre', 'apellido', 'sexo']
           }
         ],
-        attributes: ['arqueroId', 'puntosTotal']
+        attributes: ['arqueroId', 'puntosTotal', 'tipoArco']
       });
 
       // Agrupar por arquero y sumar puntos
@@ -304,16 +305,19 @@ export class ParticipacionController {
           tablaAgrupada[arqueroId] = {
             arqueroId: arqueroId,
             arquero: `${p.arquero.nombre} ${p.arquero.apellido}`,
-            TipoArco: p.arquero.tipoArco,
-            categoria: p.arquero.categoriaGeneral,
             sexo: p.arquero.sexo,
             puntosTotal: 0,
-            torneosParticipados: 0
+            torneosParticipados: 0,
+            // Arcos con los que tiro en la temporada (segun cada participacion, no el perfil)
+            arcos: []
           };
         }
 
         tablaAgrupada[arqueroId].puntosTotal += p.puntosTotal;
         tablaAgrupada[arqueroId].torneosParticipados += 1;
+        if (!tablaAgrupada[arqueroId].arcos.includes(p.tipoArco)) {
+          tablaAgrupada[arqueroId].arcos.push(p.tipoArco);
+        }
       });
 
       // Convertir a array y ordenar por puntos (descendente)
@@ -361,6 +365,7 @@ export class ParticipacionController {
           },
           {
             model: Arquero,
+            required: true, // excluye participaciones sin arquero (invitados): no suman a la Copa
             attributes: ['id', 'nombre', 'apellido', 'sexo']
           },
           {
@@ -386,7 +391,7 @@ export class ParticipacionController {
           tablasSeparadas[categoriaGeneral][arqueroId] = {
             arqueroId: arqueroId,
             arquero: `${p.arquero.nombre} ${p.arquero.apellido}`,
-            sexo: p.arquero.sexo,
+            sexo: p.sexo ?? p.arquero.sexo,
             puntosTotal: 0,
             torneosParticipados: 0
           };
