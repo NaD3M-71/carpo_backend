@@ -10,8 +10,13 @@ export const migrator = new Umzug({
     glob: ['migrations/*.{ts,js}', { cwd: __dirname, ignore: ['**/*.d.ts'] }],
     // `require` propio (en vez del de Umzug) para que funcione igual con
     // ts-node, con Jest y con el codigo compilado en dist.
-    resolve: ({ name, path: ruta, context }) => {
+    resolve: ({ name: archivo, path: ruta, context }) => {
       const migracion = require(ruta as string);
+      // El nombre registrado en la tabla `migraciones` no depende de la
+      // extension: con ts-node el archivo es .ts y en dist es .js, pero tiene
+      // que ser la misma migracion. Se guarda siempre con .ts (asi estan
+      // registradas las que ya se aplicaron).
+      const name = archivo.replace(/\.js$/, '.ts');
       return {
         name,
         up: async () => migracion.up({ name, path: ruta, context }),
