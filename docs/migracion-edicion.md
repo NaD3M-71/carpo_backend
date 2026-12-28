@@ -2,7 +2,7 @@
 
 Asigna los torneos de un año a su edición (`ediciones`), creando la Copa y la edición si no existen. Sirve para 2026 y para cualquier año: el año es un argumento, no una constante del código.
 
-Código: `src/services/MigracionEdicionService.ts`. Comando: `npm run migrar:edicion`.
+Código: `src/services/MigracionEdicionService.ts`. Comando: `npx ts-node src/scripts/migrarEdicion.ts` (se llama directo con `npx ts-node` y no con `npm run`: en PowerShell npm puede quedarse con las banderas `--...` y no pasarlas al script).
 
 ## Qué hace
 
@@ -20,12 +20,12 @@ Es idempotente: correrlo de nuevo no duplica ni cambia nada.
 1. Respaldo y restauración verificada (`docs/respaldo.md`).
 2. `npm run verificar:puntos` sin diferencias (`docs/puntaje.md`).
 3. Cerrar los torneos del año si el año ya terminó: la edición queda `FINALIZADA` y el comando avisa si hay torneos todavía abiertos.
-4. `npm run migrar:edicion -- 2026 --simular`: muestra qué haría y no escribe nada.
+4. `npx ts-node src/scripts/migrarEdicion.ts 2026`: sin `--aplicar` solo simula, muestra qué haría y no escribe nada.
 
 ## Aplicar
 
 ```
-npm run migrar:edicion -- 2026
+npx ts-node src/scripts/migrarEdicion.ts 2026 --aplicar
 ```
 
 ## Plan de reversa
@@ -33,7 +33,7 @@ npm run migrar:edicion -- 2026
 Opción 1, deshacer solo esta migración:
 
 ```
-npm run migrar:edicion -- 2026 --revertir
+npx ts-node src/scripts/migrarEdicion.ts 2026 --revertir --aplicar
 ```
 
 Los torneos vuelven a quedar sin edición, se borra la edición y, si no le quedan ediciones, la Copa. Las participaciones y los puntos no se tocan.

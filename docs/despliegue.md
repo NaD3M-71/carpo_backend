@@ -21,8 +21,8 @@ Produccion hoy: backend en el VPS (Ubuntu, PM2, Nginx), base MySQL en filess.io,
 2. Apuntar la sesion de PowerShell a esa base local (ver "Sesion segura" mas abajo, con `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_NAME=carpo_ensayo` y el usuario y la contrasena de tu MySQL local) y correr:
    ```
    npm run migrate
-   npm run migrar:edicion -- 2026 --simular
-   npm run migrar:edicion -- 2026
+   npx ts-node src/scripts/migrarEdicion.ts 2026
+   npx ts-node src/scripts/migrarEdicion.ts 2026 --aplicar
    npm run verificar:puntos
    ```
 3. Levantar el backend y el frontend contra esa base y recorrer la web: ranking 2026, torneos viejos, "Ver ediciones pasadas", Panel > Ediciones, crear la 2027, cargar un torneo, cerrar 2027, crear 2028.
@@ -73,11 +73,11 @@ Elegir un horario de poca actividad. No hace falta cortar la web: el unico corte
 
 5. **Asignar la edicion 2026.** La final de 2026 ya se jugo, asi que la edicion queda cerrada (`FINALIZADA`, el valor por defecto):
    ```
-   npm run migrar:edicion -- 2026 --simular
-   npm run migrar:edicion -- 2026
+   npx ts-node src/scripts/migrarEdicion.ts 2026
+   npx ts-node src/scripts/migrarEdicion.ts 2026 --aplicar
    npm run verificar:puntos
    ```
-   Si el comando avisa que hay torneos de 2026 todavia abiertos, hay que cerrarlos antes (desde la web actual) y repetir. `verificar:puntos` tiene que dar cero diferencias. Todo el paso ocurre en una transaccion: si algo no coincide, no cambia nada.
+   Sin `--aplicar` el script solo simula. Mirar que diga `Modo: APLICAR` en la segunda corrida. Si el comando avisa que hay torneos de 2026 todavia abiertos, hay que cerrarlos antes (desde la web actual) y repetir. `verificar:puntos` tiene que dar cero diferencias. Todo el paso ocurre en una transaccion: si algo no coincide, no cambia nada.
 
 6. **Desplegar el backend en el VPS.** Por SSH, en la carpeta del backend (ajustar los nombres a los reales):
    ```
@@ -108,8 +108,8 @@ Elegir un horario de poca actividad. No hace falta cortar la web: el unico corte
 |---|---|
 | El backend nuevo no arranca o falla | En el VPS: `git checkout main`, `npm ci`, `npm run build`, `pm2 restart NOMBRE_DEL_PROCESO`. El esquema nuevo no molesta al codigo viejo. |
 | El frontend se ve mal | En Netlify, publicar el deploy anterior (Deploys > el anterior > Publish deploy). |
-| La asignacion de la edicion salio mal | `npm run migrar:edicion -- 2026 --revertir` (con la sesion segura). |
+| La asignacion de la edicion salio mal | `npx ts-node src/scripts/migrarEdicion.ts 2026 --revertir --aplicar` (con la sesion segura). |
 | Una migracion salio mal | `npm run migrate:down`, una vez por cada migracion, de la ultima a la primera. El baseline no se revierte. |
 | Datos danados | Con el backend detenido, restaurar el respaldo (`docs/respaldo.md`, seccion 3). |
 
-Si alguien crea un torneo entre el paso 5 y el 6, queda sin edicion. Se resuelve repitiendo `npm run migrar:edicion -- 2026`, que es idempotente.
+Si alguien crea un torneo entre el paso 5 y el 6, queda sin edicion. Se resuelve repitiendo `npx ts-node src/scripts/migrarEdicion.ts 2026 --aplicar`, que es idempotente.
