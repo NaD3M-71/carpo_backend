@@ -49,7 +49,9 @@ export class CopaService {
   }
 
   // Tabla general del año: suma de puntos por arquero en torneos de la Copa.
-  // Los invitados no suman a la Copa anual, quedan afuera.
+  // Los invitados no suman a la Copa anual, quedan afuera. Cada fila lleva los
+  // arcos con los que el arquero tiro en la temporada (segun cada participacion,
+  // no segun el perfil).
   static async tablaGeneral(anio: number) {
     const participaciones = await Participacion.findAll({
       where: { esInvitado: false },
@@ -61,20 +63,20 @@ export class CopaService {
         },
         {
           model: Arquero,
-          attributes: ['id', 'nombre', 'apellido', 'tipoArco', 'categoriaGeneral', 'sexo']
+          required: true, // excluye participaciones sin arquero: no suman a la Copa
+          attributes: ['id', 'nombre', 'apellido', 'sexo']
         }
       ],
-      attributes: ['arqueroId', 'puntosTotal']
+      attributes: ['arqueroId', 'puntosTotal', 'tipoArco']
     });
 
     const porArquero: Record<number, {
       arqueroId: number;
       arquero: string;
-      TipoArco: TipoArco;
-      categoria: CategoriaGeneral;
       sexo: Sexo;
       puntosTotal: number;
       torneosParticipados: number;
+      arcos: TipoArco[];
     }> = {};
 
     for (const p of participaciones) {
@@ -88,16 +90,18 @@ export class CopaService {
         porArquero[arqueroId] = {
           arqueroId,
           arquero: `${arquero.nombre} ${arquero.apellido}`,
-          TipoArco: arquero.tipoArco,
-          categoria: arquero.categoriaGeneral,
           sexo: arquero.sexo,
           puntosTotal: 0,
-          torneosParticipados: 0
+          torneosParticipados: 0,
+          arcos: []
         };
       }
 
       porArquero[arqueroId].puntosTotal += p.puntosTotal;
       porArquero[arqueroId].torneosParticipados += 1;
+      if (!porArquero[arqueroId].arcos.includes(p.tipoArco)) {
+        porArquero[arqueroId].arcos.push(p.tipoArco);
+      }
     }
 
     const tablaGeneral = ordenarYNumerar(porArquero);
@@ -122,6 +126,7 @@ export class CopaService {
         },
         {
           model: Arquero,
+          required: true, // excluye participaciones sin arquero: no suman a la Copa
           attributes: ['id', 'nombre', 'apellido', 'sexo']
         },
         {
@@ -148,7 +153,8 @@ export class CopaService {
         separadas[categoria][arqueroId] = {
           arqueroId,
           arquero: `${arquero.nombre} ${arquero.apellido}`,
-          sexo: arquero.sexo,
+          // sexo con el que se inscribio en esa participacion (puede diferir del perfil)
+          sexo: p.sexo ?? arquero.sexo,
           puntosTotal: 0,
           torneosParticipados: 0
         };

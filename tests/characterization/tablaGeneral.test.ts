@@ -56,10 +56,26 @@ describe('GET /api/participaciones/tabla-general/:anio', () => {
     const res = await request(app).get('/api/participaciones/tabla-general/2026')
 
     expect(res.body.tablaGeneral[0]).toMatchObject({
-      TipoArco: 'COMPUESTO',
-      categoria: 'SENIOR',
-      sexo: 'FEMENINO'
+      sexo: 'FEMENINO',
+      arcos: ['COMPUESTO']
     })
+  })
+
+  it('lista los arcos con los que el arquero tiro en la temporada, segun cada participacion', async () => {
+    // El perfil dice COMPUESTO, pero en un torneo tiro con RECURVO.
+    const ana = await crearArquero({ tipoArco: 'COMPUESTO' })
+    const t1 = await crearTorneo()
+    const t2 = await crearTorneo()
+    const t3 = await crearTorneo()
+    await crearParticipacion({ arquero: ana, torneo: t1, puntosTotal: 1 })
+    await crearParticipacion({ arquero: ana, torneo: t2, puntosTotal: 1, tipoArco: 'RECURVO' })
+    await crearParticipacion({ arquero: ana, torneo: t3, puntosTotal: 1 })
+
+    const res = await request(app).get('/api/participaciones/tabla-general/2026')
+
+    expect(res.body.tablaGeneral).toHaveLength(1)
+    expect(res.body.tablaGeneral[0].puntosTotal).toBe(3)
+    expect([...res.body.tablaGeneral[0].arcos].sort()).toEqual(['COMPUESTO', 'RECURVO'])
   })
 
   it('ignora torneos de otro año y torneos que no son de la Copa CARPO', async () => {

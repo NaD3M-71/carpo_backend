@@ -79,17 +79,18 @@ Elegir un horario de poca actividad. No hace falta cortar la web: el unico corte
    ```
    Sin `--aplicar` el script solo simula. Mirar que diga `Modo: APLICAR` en la segunda corrida. Si el comando avisa que hay torneos de 2026 todavia abiertos, hay que cerrarlos antes (desde la web actual) y repetir. `verificar:puntos` tiene que dar cero diferencias. Todo el paso ocurre en una transaccion: si algo no coincide, no cambia nada.
 
-6. **Desplegar el backend en el VPS.** Por SSH, en la carpeta del backend (ajustar los nombres a los reales):
+6. **Desplegar el backend en el VPS.** Por SSH (el backend esta en `/root/carpo_backend` y corre en PM2 como `carpo_backend`, arrancado con `npm start`):
    ```
+   cd /root/carpo_backend
    git fetch
    git checkout Feature/copa-2027     # o main, si ya se hizo el merge
    git pull
-   npm ci
+   npm ci --include=dev
    npm run build
-   pm2 restart NOMBRE_DEL_PROCESO
-   pm2 logs NOMBRE_DEL_PROCESO --lines 30
+   pm2 restart carpo_backend
+   pm2 logs carpo_backend --lines 30
    ```
-   El log tiene que mostrar la conexion exitosa y ninguna migracion pendiente. Si `npm run build` se queda sin memoria en el VPS, compilar en la PC y copiar la carpeta `dist` por `scp`. El `.env` del VPS no cambia: el codigo nuevo no agrega variables de entorno.
+   El log tiene que mostrar la conexion exitosa y ninguna migracion pendiente. Si `npm run build` se queda sin memoria en el VPS, compilar en la PC y copiar la carpeta `dist` por `scp`. El `.env` del VPS no cambia: el codigo nuevo no agrega variables de entorno. Como ese `.env` no define `NODE_ENV`, el backend no se cierra si hubiera migraciones pendientes: solo lo avisa en el log. Por eso hay que mirar el log y no asumir que arranco bien.
 
 7. **Prueba rapida del backend** (con el frontend viejo todavia en Netlify):
    - `GET /api/ediciones/vigente` responde.
@@ -106,7 +107,7 @@ Elegir un horario de poca actividad. No hace falta cortar la web: el unico corte
 
 | Que falla | Que se hace |
 |---|---|
-| El backend nuevo no arranca o falla | En el VPS: `git checkout main`, `npm ci`, `npm run build`, `pm2 restart NOMBRE_DEL_PROCESO`. El esquema nuevo no molesta al codigo viejo. |
+| El backend nuevo no arranca o falla | En el VPS: `git checkout main`, `npm ci`, `npm run build`, `pm2 restart carpo_backend`. El esquema nuevo no molesta al codigo viejo. |
 | El frontend se ve mal | En Netlify, publicar el deploy anterior (Deploys > el anterior > Publish deploy). |
 | La asignacion de la edicion salio mal | `npx ts-node src/scripts/migrarEdicion.ts 2026 --revertir --aplicar` (con la sesion segura). |
 | Una migracion salio mal | `npm run migrate:down`, una vez por cada migracion, de la ultima a la primera. El baseline no se revierte. |

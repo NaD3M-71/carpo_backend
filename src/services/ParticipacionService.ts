@@ -69,7 +69,7 @@ export class ParticipacionService {
     await EdicionService.asegurarAbierta(torneo.edicionId);
 
     if (torneo.estado === EstadoTorneo.CERRADO) {
-      throw new ErrorDeServicio(400, 'El torneo está cerrado o cancelado, no se permiten inscripciones');
+      throw new ErrorDeServicio(400, 'Las inscripciones de este torneo están cerradas');
     }
 
     const categoria = await CategoriaModalidad.findByPk(categoriaEspecificaId);
