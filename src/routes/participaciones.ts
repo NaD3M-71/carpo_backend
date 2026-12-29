@@ -4,6 +4,7 @@ import { handleInputErrors } from '../middlewares/validation';
 import { authenticate } from '../middlewares/auth';
 import { authorize } from '../middlewares/roles';
 import { ParticipacionController } from '../controllers/participacionController';
+import { CopaController } from '../controllers/copaController';
 import { Rol, Sexo, TipoArco } from '../models/Arquero';
 import { Medalla } from '../models/Participacion';
 
@@ -31,7 +32,7 @@ router.get('/tabla-general/:anio',
     .isInt({ min: 2000, max: 2100 })
     .withMessage('Año no válido'),
   handleInputErrors,
-  ParticipacionController.mostrarTablaGeneral
+  CopaController.mostrarTablaGeneral
 );
 
 router.get('/tabla-categoria/:anio/:tipoArco',
@@ -46,7 +47,7 @@ router.get('/tabla-categoria/:anio/:tipoArco',
     .isIn(Object.values(Sexo))
     .withMessage('Sexo no válido'),
   handleInputErrors,
-  ParticipacionController.mostrarTablaPorCategoria
+  CopaController.mostrarTablaPorCategoria
 );
 
 // ==================== RUTAS PROTEGIDAS (USUARIO LOGUEADO) ====================

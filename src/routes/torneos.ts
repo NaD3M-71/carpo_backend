@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { handleInputErrors } from "../middlewares/validation";
 import { body, param } from "express-validator";
-import { ArqueroController } from "../controllers/arqueroController";
 import { authenticate } from "../middlewares/auth";
 import { authorize } from "../middlewares/roles";
 import { Rol } from "../models/Arquero";
@@ -63,6 +62,9 @@ router.post("/create",
     body('anio').
       notEmpty().withMessage("El año del torneo es obligatorio")
       .isInt().withMessage("El año del torneo no es válido"),
+    body('edicionId')
+      .optional({ nullable: true })
+      .isInt().withMessage('La edición no es válida'),
     handleInputErrors,
     TorneoController.crearTorneo  
 )
@@ -105,6 +107,10 @@ router.put('/:id',
   body('activo')
     .optional()
     .isBoolean().withMessage('activo debe ser un booleano'),
+
+  body('edicionId')
+    .optional({ nullable: true })
+    .isInt().withMessage('La edición no es válida'),
 
   handleInputErrors,
   TorneoController.updateTorneo

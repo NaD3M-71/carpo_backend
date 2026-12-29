@@ -8,7 +8,15 @@
     "dev:api": "nodemon src/index.ts --api",
     "build": "tsc",
     "start": "node ./dist/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "jest --runInBand",
+    "test:watch": "jest --runInBand --watch",
+    "seed": "ts-node src/seeders/run.ts",
+    "verificar:puntos": "ts-node src/scripts/verificarPuntos.ts",
+    "migrar:edicion": "ts-node src/scripts/migrarEdicion.ts",
+    "migrate": "ts-node src/database/migrar.ts up",
+    "migrate:down": "ts-node src/database/migrar.ts down",
+    "migrate:status": "ts-node src/database/migrar.ts status",
+    "migrate:crear": "ts-node src/database/migrar.ts crear"
   },
   "keywords": [
     "carpo",
@@ -31,15 +39,21 @@
     "mysql2": "^3.15.3",
     "nodemailer": "^8.0.0",
     "sanitize-html": "^2.17.6",
-    "sequelize-typescript": "^2.1.6"
+    "sequelize-typescript": "^2.1.6",
+    "umzug": "^3.8.3"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/nodemailer": "^7.0.9",
     "@types/sanitize-html": "^2.16.1",
+    "@types/supertest": "^7.2.1",
+    "jest": "^29.7.0",
     "nodemon": "^3.1.11",
+    "supertest": "^7.3.2",
+    "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   }
